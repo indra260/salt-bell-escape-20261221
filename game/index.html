@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Moonlit Conservatory at Bramblewick Hall — an escape room</title>
+<style>
+  :root{
+    --night:#0b1626; --deep:#10233c; --glass:#7fb4c9; --moon:#f4e9c8;
+    --brass:#c9a24b; --fern:#3f9e63; --orchid:#e58ac0; --ink:#eaf2f8;
+    --panel:#132a44; --panel2:#0e2036; --bad:#e06c5a; --good:#7fd08a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,#1d3a5f,var(--night));
+    color:var(--ink);font-family:Georgia,'Times New Roman',serif;min-height:100vh}
+  header{display:flex;align-items:center;gap:18px;padding:10px 20px 4px;flex-wrap:wrap}
+  h1{font-size:26px;margin:0;letter-spacing:.5px;color:var(--moon)}
+  h1 small{display:block;font-size:13px;color:var(--glass);font-style:italic;letter-spacing:1px}
+  .hud{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap}
+  .chip{background:var(--panel);border:1px solid #2b4a6e;border-radius:10px;padding:6px 12px;
+    font-size:14px;min-width:104px;text-align:center}
+  .chip b{display:block;font-size:18px;color:var(--moon)}
+  .chip.lock b{color:var(--bad)} .chip.lock.open b{color:var(--good)}
+  main{display:grid;grid-template-columns:minmax(640px,1fr) 320px;gap:14px;padding:10px 20px 18px}
+  /* ---- the one room, one frame ---- */
+  #room{position:relative;height:640px;border:3px solid #2b4a6e;border-radius:18px;overflow:hidden;
+    background:linear-gradient(#0a1a30 0 46%,#14301f 46% 78%,#1d2b1a 78% 100%)}
+  #dome{position:absolute;inset:0 0 40% 0;border-bottom:4px solid #35597e;
+    background:
+      radial-gradient(circle at 78% 18%,#fff8dd 0 34px,#f4e9c8 35px 44px,transparent 60px),
+      repeating-linear-gradient(90deg,transparent 0 118px,rgba(127,180,201,.35) 118px 121px),
+      repeating-linear-gradient(0deg,transparent 0 92px,rgba(127,180,201,.28) 92px 95px),
+      linear-gradient(#0d2140,#173a5e)}
+  #dome::after{content:"✦  ·  ✦     ·   ✦  ·     ✦    ·  ✦   ·    ✦";position:absolute;top:26px;left:40px;
+    color:#cfe6f2;font-size:15px;letter-spacing:14px;opacity:.85}
+  #beam{position:absolute;top:8%;right:16%;width:130px;height:78%;opacity:0;transition:opacity 1.2s;
+    background:linear-gradient(rgba(244,233,200,.34),rgba(244,233,200,.05));
+    clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);pointer-events:none}
+  #beam.on{opacity:1}
+  .sil{position:absolute;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+  .spot{position:absolute;transform:translate(-50%,-50%);background:rgba(10,24,42,.72);
+    border:1.5px solid rgba(201,162,75,.75);color:var(--ink);border-radius:12px;
+    padding:5px 8px;font:13px Georgia,serif;cursor:pointer;text-align:center;line-height:1.15;
+    transition:transform .15s,background .15s;max-width:118px}
+  .spot .ic{display:block;font-size:24px}
+  .spot:hover,.spot:focus{background:rgba(201,162,75,.9);color:#1a1405;transform:translate(-50%,-54%) scale(1.06)}
+  .spot.done{border-color:var(--good)}
+  .spot.locked{border-color:var(--bad)}
+  aside{display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--panel);border:1px solid #2b4a6e;border-radius:14px;padding:12px 14px}
+  .card h2{margin:0 0 8px;font-size:15px;letter-spacing:2px;color:var(--brass);text-transform:uppercase}
+  #message{font-size:16.5px;line-height:1.45;min-height:72px}
+  #inventory{display:flex;flex-wrap:wrap;gap:7px;min-height:44px}
+  .item{background:var(--panel2);border:1px solid #35597e;border-radius:9px;padding:5px 8px;font-size:13px}
+  .item .ic{font-size:17px;margin-right:4px}
+  #clues{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5;max-height:190px;overflow:auto}
+  .row{display:flex;gap:8px}
+  button.act{flex:1;background:var(--brass);border:0;border-radius:10px;padding:10px;font:15px Georgia,serif;
+    cursor:pointer;color:#1a1405;font-weight:bold}
+  button.act.ghost{background:transparent;border:1.5px solid var(--brass);color:var(--brass)}
+  button.act:hover{filter:brightness(1.1)}
+  #bar{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden}
+  #bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--fern),var(--brass));transition:width .5s}
+  dialog{background:var(--panel);color:var(--ink);border:2px solid var(--brass);border-radius:16px;
+    padding:20px 24px;max-width:440px;width:92vw}
+  dialog::backdrop{background:rgba(4,10,20,.72)}
+  dialog h2{margin:0 0 6px;color:var(--moon)}
+  .pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:14px 0}
+  .pad button{font:20px Georgia,serif;padding:12px 0;border-radius:10px;border:1px solid #35597e;
+    background:var(--panel2);color:var(--ink);cursor:pointer}
+  .pad button:hover{background:var(--brass);color:#1a1405}
+  #codeDisplay{text-align:center;font-size:30px;letter-spacing:12px;color:var(--moon);min-height:38px}
+  .choices{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .choices button{padding:9px 13px;border-radius:999px;border:1.5px solid var(--glass);
+    background:transparent;color:var(--ink);font:14px Georgia,serif;cursor:pointer}
+  .choices button.sel{background:var(--glass);color:#0a1a30;font-weight:bold}
+  .seq{font-size:17px;color:var(--moon);min-height:24px;text-align:center;letter-spacing:2px}
+  #ending{position:absolute;inset:0;display:none;place-items:center;background:rgba(6,14,26,.82);
+    text-align:center;padding:40px;z-index:5}
+  #ending.show{display:grid}
+  #ending h2{font-size:38px;color:var(--moon);margin:0 0 10px}
+  #ending p{font-size:18px;line-height:1.6;max-width:620px;margin:0 auto 18px}
+  footer{padding:0 20px 14px;color:#8fb3cc;font-size:13px;font-style:italic}
+  kbd{background:var(--panel2);border:1px solid #35597e;border-radius:5px;padding:1px 6px}
+  #fireflies{position:absolute;inset:0;pointer-events:none;z-index:3}
+  #spots{z-index:2;position:absolute;inset:0}
+  #room::before{content:"🌿🌱🌿  🌴  🌿🌱🌿🌿  🌴  🌿🌱🌿🌿🌿  🌴  🌿🌱🌿";
+    position:absolute;left:0;right:0;bottom:6px;font-size:34px;letter-spacing:6px;
+    opacity:.34;pointer-events:none;white-space:nowrap;overflow:hidden;z-index:1}
+  #room::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64px;z-index:0;
+    background:repeating-linear-gradient(90deg,rgba(201,162,75,.14) 0 46px,transparent 46px 92px),
+      linear-gradient(transparent,rgba(0,0,0,.35))}
+  .spot{animation:rise .5s ease both}
+  @keyframes rise{from{opacity:0;margin-top:8px}to{opacity:1;margin-top:0}}
+  @media (prefers-reduced-motion:reduce){.spot{animation:none}#beam{transition:none}}
+  @media (max-width:1020px){main{grid-template-columns:1fr}#room{height:560px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>The Moonlit Conservatory <small>at Bramblewick Hall — one room, three locks, fifteen minutes of moonlight</small></h1>
+  <div class="hud">
+    <div class="chip"><span>Moonlight left</span><b id="timer">15:00</b></div>
+    <div class="chip lock" id="lockCabinet"><span>Lock I · Cabinet</span><b>🔒</b></div>
+    <div class="chip lock" id="lockOrrery"><span>Lock II · Orrery</span><b>🔒</b></div>
+    <div class="chip lock" id="lockVault"><span>Lock III · Vault</span><b>🔒</b></div>
+    <div class="chip"><span>Finds</span><b id="finds">0 / 14</b></div>
+  </div>
+</header>
+<main>
+  <section id="room" aria-label="The conservatory, one room in a single frame">
+    <div id="dome"></div><div id="beam"></div>
+    <div id="spots"></div>
+    <div id="ending"><div>
+      <h2 id="endingTitle">You escape</h2><p id="endingText"></p>
+      <button class="act" id="again" style="max-width:240px">Play again</button>
+    </div></div>
+  </section>
+  <aside>
+    <div class="card"><h2>What happens</h2><div id="message"></div>
+      <div id="flavour" style="color:#8fb3cc;font-style:italic;font-size:14px;margin:6px 0"></div>
+      <div id="bar"><i></i></div></div>
+    <div class="card"><h2>Stars earned</h2><div id="achievements" style="display:flex;flex-wrap:wrap;gap:7px"></div></div>
+    <div class="card"><h2>Inventory</h2><div id="inventory"><span style="color:#8fb3cc">Empty pockets, full moon.</span></div></div>
+    <div class="card"><h2>Clue log</h2><ul id="clues"><li style="color:#8fb3cc">Nothing yet — examine the room.</li></ul></div>
+    <div class="row">
+      <button class="act ghost" id="hintBtn">Hint <kbd>H</kbd></button>
+      <button class="act ghost" id="soundBtn">Sound: on</button>
+      <button class="act" id="restartBtn">Restart</button>
+    </div>
+  </aside>
+</main>
+<footer>Click anything in the room. A clue is hidden in plain sight — the moonbeam itself. Keyboard: <kbd>H</kbd> hint, <kbd>R</kbd> restart, <kbd>Esc</kbd> close a lock.</footer>
+
+<dialog id="keypadDlg"><h2>Lock I — the potting cabinet</h2>
+  <p>Four brass digits. The plant labels remember, in the order thirst taught.</p>
+  <div id="codeDisplay">····</div><div class="pad" id="pad"></div>
+  <div class="row"><button class="act ghost" data-close>Step back</button>
+  <button class="act" id="codeTry">Try the code</button></div></dialog>
+
+<dialog id="orreryDlg"><h2>Lock II — the brass orrery</h2>
+  <p>Set the moon's phase, then tap the planets in the order the telescope showed.</p>
+  <div class="choices" id="phases"></div>
+  <div class="choices" id="planets"></div>
+  <div class="seq" id="planetSeq"></div>
+  <div class="row"><button class="act ghost" data-close>Step back</button>
+  <button class="act" id="orreryTry">Turn the crank</button></div></dialog>
+
+<dialog id="vaultDlg"><h2>Lock III — the seed vault</h2>
+  <p>Five levers. Pull them in the order the moonbeam shadows fell.</p>
+  <div class="choices" id="levers"></div>
+  <div class="seq" id="leverSeq"></div>
+  <div class="row"><button class="act ghost" data-close>Step back</button>
+  <button class="act" id="vaultTry">Pull</button></div></dialog>
+
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
